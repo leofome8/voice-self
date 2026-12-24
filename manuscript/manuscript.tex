@@ -1,0 +1,1014 @@
+\documentclass[preprint,12pt]{elsarticle}
+% Journal of Voice (Elsevier). Compilar com pdflatex; elsarticle está no Overleaf e no TeX Live completo.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage{newunicodechar}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{lineno}
+\usepackage[hidelinks]{hyperref}
+\biboptions{super,sort&compress}
+\newcommand{\todo}[1]{\colorbox{yellow}{#1}}
+\newunicodechar{ρ}{\ensuremath{\rho}}
+\newunicodechar{α}{\ensuremath{\alpha}}
+\newunicodechar{χ}{\ensuremath{\chi}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{’}{'}
+\newunicodechar{‘}{`}
+\newunicodechar{—}{---}
+\newunicodechar{–}{--}
+\journal{Journal of Voice}
+\doublespacing
+\linenumbers
+
+\begin{document}
+
+\begin{frontmatter}
+\title{Self-Supervised Speech Representations Capture Perceived Vocal Age Beyond Chronological Age}
+
+\author[uerj,ica]{Leonardo A. Forero Mendoza\corref{cor1}}
+\ead{mendonza@ica.ele.puc-rio.br}
+\author[uff]{Edson Cataldo}
+\author[ica]{Marco Aur\'elio C. Pacheco}
+\author[uff]{Luiz Alberto Santos da Silva}
+\cortext[cor1]{Corresponding author. Department of Electrical Engineering, Universidade do Estado do Rio de Janeiro, Rua S\~ao Francisco Xavier, 524, Maracan\~a, Rio de Janeiro, RJ, 20550-900, Brazil.}
+
+\affiliation[uerj]{organization={Department of Electrical Engineering, Universidade do Estado do Rio de Janeiro (UERJ)}, city={Rio de Janeiro}, country={Brazil}}
+\affiliation[ica]{organization={Applied Computational Intelligence Laboratory (ICA), Pontif\'icia Universidade Cat\'olica do Rio de Janeiro (PUC-Rio)}, city={Rio de Janeiro}, country={Brazil}}
+\affiliation[uff]{organization={Graduate Program in Electrical and Telecommunications Engineering, Universidade Federal Fluminense (UFF)}, city={Niter\'oi}, country={Brazil}}
+
+\begin{abstract}
+
+\textbf{Objectives/Hypothesis.} Perceived vocal age may differ from chronological age and reflects how listeners perceive a speaker's age. This study investigated whether self-supervised speech representations capture information about perceived vocal age beyond that explained by chronological age. A secondary objective was to explore the association between this information and pathological changes in voice and speech.
+
+\textbf{Study Design.} Retrospective analysis of five speech corpora.
+
+\textbf{Methods.} WavLM embeddings extracted from German sentences produced by 121 speakers from the Jena Speaker Set (JESS) were used to train a logistic regression classifier to distinguish young from older speakers. An age-related score was defined as the log odds of belonging
+to the older age group and evaluated against listener ratings
+of perceived vocal age. Different training objectives, self-supervised speech representations, speech tasks, and conventional acoustic features were compared. The trained classifier was applied without further training to the Saarbruecken Voice Database and three Parkinson's disease corpora from Italy, Spain (NeuroVoz), and Colombia (PC-GITA).
+
+\textbf{Results.} Among 59 older JESS speakers, a one-standard-deviation increase in the score was associated with a 4.0-year increase in perceived vocal age after adjustment for chronological age, sex, and recording conditions (95\% confidence interval [CI]: 2.5--5.5 years). Including the score increased the predictive $R^2$ from $-0.05$ to $0.28$ under nested cross-validation. Comparable associations were observed across different training objectives and self-supervised models. Representations of connected speech showed stronger associations with perceived vocal age than those based on sustained vowels or conventional acoustic features. The score remained correlated with chronological age among 628 healthy German speakers (Spearman's $\rho=0.51$) and 50 healthy Colombian speakers ($\rho=0.65$). Exploratory clinical analyses of NeuroVoz and PC-GITA yielded a pooled difference of 0.32 standard deviations between patients with Parkinson's disease and healthy controls after adjustment for age and sex (95\% CI: 0.04--0.60), with higher scores among patients. No clear association with motor severity was observed.
+
+\textbf{Conclusions.} Self-supervised representations of connected speech capture information associated with perceived vocal age that is not explained by chronological age alone. Their stronger associations compared with sustained vowels and conventional acoustic features suggest that vocal age perception involves speech characteristics beyond those captured by conventional measures of phonation. The clinical results suggest potential sensitivity to pathological changes in voice and speech, although perceptual validation in clinical populations remains necessary.
+
+\end{abstract}
+
+\begin{keyword}
+Vocal aging; Perceived vocal age; Self-supervised learning; Connected speech; Parkinson disease; Dysphonia
+\end{keyword}
+\end{frontmatter}
+
+\noindent\textbf{Running title:} Perceived Vocal Age and Speech Embeddings
+
+\section{Introduction}
+
+Perceived vocal age is the age attributed to a speaker by listeners and may differ substantially from chronological age. It depends on several characteristics of voice and speech, including voice quality, articulation, prosody, and speaking rate, which may be affected by both physiological aging and pathological conditions. Conventional acoustic measures, such as jitter, shimmer, and smoothed cepstral peak prominence (CPPS), characterize aspects of vocal production but were not specifically developed to assess perceived vocal age.
+
+Early computational approaches to perceived age estimation used Gaussian mixture models based on mel frequency cepstral coefficients (MFCCs).\cite{r1} However, performance across a broad age range does not necessarily indicate an ability to distinguish perceptual differences among speakers of similar chronological ages. Recent studies have also investigated computational estimates of speaker age as potential indicators of biological aging.\cite{r2,r3} Perceived vocal age and biological aging are distinct concepts and require different forms of validation.
+
+Studies on age perception have shown that listeners tend to overestimate the age of younger speakers and underestimate that of older speakers.\cite{r4,r5} This pattern was also observed in the Jena Speaker Set (JESS), in which older speakers were perceived as being approximately 11 years younger than their chronological age. Regional accent ratings also differed between age groups.\cite{r6} Moreover, perceived vocal age may have social and psychological implications that are not fully explained by chronological age.\cite{r7}
+
+Experimental studies have demonstrated that changes in speaking rate influence perceived vocal age, whereas changes in fundamental frequency do not necessarily produce comparable effects.\cite{r8,r9,r10} Voice quality may also contribute to age perception. An analysis of 161 acoustic features from 527 speakers found that segment duration and sound pressure level range were strongly associated with chronological age, whereas jitter and shimmer showed no consistent age dependence.\cite{r11} These observations provide a basis for investigating speech representations that account for both phonatory and temporal characteristics.
+
+Automatic age estimation initially relied on MFCCs, prosodic features, and statistical models.\cite{r12} More recently, self-supervised learning (SSL) models, such as HuBERT, WavLM, and wav2vec 2.0, have provided alternative representations of speech.\cite{r13,r14} WavLM has shown good performance in chronological age estimation,\cite{r15} as have models specifically adapted for this task.\cite{r16} Different layers of SSL models capture different aspects of speech, with the relevance of each layer depending on the task under consideration.\cite{r14,r15,r17}
+
+Kitagishi et al. compared age estimates obtained from human listeners and WavLM, identifying differences in their estimation errors.\cite{r18} In an earlier study, members of our research group showed that acoustic parameters extracted from the glottal signal outperformed MFCCs in distinguishing three chronological age groups using sustained vowels.\cite{r19} Although computational models can estimate chronological age from speech, it remains unclear whether their representations capture perceptual differences among speakers of similar ages.
+
+Recent investigations have associated differences between estimated and chronological ages with physiological and neurological markers.\cite{r2,r3} However, predicting chronological age does not establish that a model measures biological aging.\cite{r20} Similarly, the interpretation of a computational score in terms of perceived vocal age requires validation against listener judgments.
+
+Distinguishing physiological vocal aging from changes caused by pathological conditions remains a clinical challenge.\cite{r21} In Parkinson's disease, for example, articulation rate may be similar to that of healthy individuals of comparable age, despite differences in pause patterns.\cite{r22} Such observations raise the question of whether speech characteristics associated with pathological conditions overlap with those involved in vocal age perception.
+
+The primary objective of this study is to determine whether SSL representations capture information about perceived vocal age beyond that explained by chronological age. An age-related score is derived from a logistic regression classifier trained to distinguish young from older speakers and evaluated against listener ratings. Different training objectives, SSL models, speech tasks, and conventional acoustic representations are compared. The transfer of the score across languages and recording conditions is examined using independent speech corpora. Finally, its association with vocal disorders and Parkinson's disease is investigated through exploratory clinical analyses.
+
+\section{Methods}
+
+\subsection{Corpora}
+
+Five speech corpora were used. The Jena Speaker Set (JESS) was used to train the age classifier and evaluate its association with perceived vocal age. Four independent clinical corpora were used to assess the transfer of the score without further training and investigate its association with pathological changes in voice and speech.
+
+\textbf{Jena Speaker Set (JESS).} The corpus\cite{r6} includes 61 young adults (18 to 25 years) and 60 older adults (60 to 81 years), each reading up to 45 German sentences under studio recording conditions. Listeners evaluated two sentences per speaker for perceived age, attractiveness, likeability, distinctiveness, and regional accent. Perceived vocal age was defined as the mean age estimated by the listeners. Ratings were available for 120 speakers. The remaining participant, an older woman, was included in classifier training but excluded from the perceptual analyses.
+
+\textbf{Saarbruecken Voice Database (SVD).} The first recording session containing the German sentence ``Guten Morgen, wie geht es Ihnen?'' was selected for each speaker.\cite{r23} The resulting sample comprised 628 healthy speakers and 677 patients with vocal disorders. Patients were classified into six diagnostic categories: Vox senilis, neurological disorders, recurrent laryngeal nerve paralysis, structural disorders, inflammatory disorders, and functional dysphonia. Participants with multiple diagnoses were assigned to a single category according to this order of priority. The neurological group included spasmodic dysphonia, dysarthrophonia, central laryngeal movement disorders, Parkinson's disease, and amyotrophic lateral sclerosis. Structural disorders included polyps, Reinke's edema, and vocal fold nodules, whereas inflammatory disorders comprised laryngitis.
+
+\textbf{Italian Parkinson's Voice and Speech Corpus.} The analysis included Italian text readings from 15 young healthy speakers, 21 older healthy speakers, and 28 patients with Parkinson's disease.\cite{r24} One additional older healthy speaker was excluded because no reading recording was available. Demographic information and recording dates were obtained from file and directory names. Speaker identifiers were replaced by hashed codes.
+
+\textbf{NeuroVoz.} This corpus\cite{r25,r26} (version 1.0.0) includes recordings in Castilian Spanish from 55 healthy controls and 53 patients with Parkinson's disease, acquired using the same protocol and equipment. Patients were recorded while on medication. Age and sex were available for 53 participants in each group. The speech tasks included sentence repetition, diadochokinetic sequences (/pa-ta-ka/), and sustained vowels. Clinical assessments included the Unified Parkinson's Disease Rating Scale (UPDRS) and Hoehn and Yahr stage. Recordings were also evaluated by an expert using the GRBAS scale (grade, roughness, breathiness, asthenia, and strain).
+
+\textbf{PC-GITA.} This corpus\cite{r27} includes recordings in Colombian Spanish from 50 healthy controls and 50 patients with Parkinson's disease. Both groups were balanced by sex and recorded under the same protocol. Sentences, text readings, monologues, diadochokinetic sequences, and sustained vowels were analyzed using recordings without amplitude normalization. Age and sex were available for all participants. Clinical data included UPDRS scores, Hoehn and Yahr stage, and time since diagnosis.
+
+Sex was recorded according to the female and male categories provided in the original metadata. Gender information was unavailable. Table~1 summarizes the sample sizes and demographic characteristics of each corpus.
+\vfil\break
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Sample sizes and demographic characteristics of the five corpora. \emph{Available}: speakers in the distributed corpus (for SVD, after selecting the first session containing the sentence). \emph{Analyzed}: speakers entering the main analyses of this study. JESS perceptual analyses used 60 young and 59 older speakers, because one older woman had no listener ratings. One older Italian control had no reading recording. Age and sex metadata for young Italian speakers were considered unreliable. In NeuroVoz, two controls had no age information; the number of women refers to analyzed speakers. Clinical analyses in SVD were further restricted to speakers aged 45 years or older with complete data (Table~\ref{tab:5}). Women, age and range refer to analyzed speakers, except for older Italian controls, where they refer to all 22 available speakers. NeuroVoz counts refer to version 1.0.0 of the corpus.\cite{r26}}
+\label{tab:1}
+
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{0.13\textwidth}
+>{\raggedright\arraybackslash}p{0.22\textwidth}
+>{\centering\arraybackslash}p{0.10\textwidth}
+>{\centering\arraybackslash}p{0.10\textwidth}
+>{\centering\arraybackslash}p{0.09\textwidth}
+>{\centering\arraybackslash}p{0.20\textwidth}@{}}
+
+\toprule
+\textbf{Corpus} & \textbf{Group} & \textbf{Available} & \textbf{Analyzed} &
+\textbf{Women} & \textbf{Age, median (range)} \\
+\midrule
+
+JESS & Young & 61 & 61 & 30 & 22 (18 to 25) \\
+JESS & Older & 60 & 60 & 30 & 68 (60 to 81) \\
+
+\addlinespace
+
+SVD & Healthy & 628 & 628 & 377 & 23 (10 to 84) \\
+SVD & Vox senilis & 36 & 36 & 23 & 76 (31 to 89) \\
+SVD & Neurological & 38 & 38 & 16 & 61 (26 to 82) \\
+SVD & Paralysis & 149 & 149 & 99 & 59 (15 to 81) \\
+SVD & Structural & 90 & 90 & 57 & 49 (9 to 80) \\
+SVD & Inflammatory & 112 & 112 & 42 & 51 (13 to 74) \\
+SVD & Functional & 252 & 252 & 182 & 47 (14 to 95) \\
+
+\addlinespace
+
+Italian & Young healthy & 15 & 15 & -- & 23 (file names) \\
+Italian & Older healthy & 22 & 21 & 12 & 68 (60 to 77) \\
+Italian & Parkinson's disease & 28 & 28 & 9 & 70 (39 to 80) \\
+
+\addlinespace
+
+NeuroVoz & Healthy & 55 & 53 & 26 & 65 (31 to 86) \\
+NeuroVoz & Parkinson's disease & 53 & 53 & 20 & 71 (41 to 88) \\
+
+\addlinespace
+
+PC-GITA & Healthy & 50 & 50 & 25 & 62 (31 to 86) \\
+PC-GITA & Parkinson's disease & 50 & 50 & 25 & 60.5 (33 to 81) \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Speech representation and age-related score}
+
+Each recording was converted to mono, resampled at 16 kHz, and standardized to zero mean and unit variance. Speech representations were extracted using the pretrained WavLM Base+ model (\texttt{microsoft/wavlm-base-plus}), which comprises 12 transformer layers. Temporal averaging of the initial representation and the outputs of the 12 layers yielded 13 vectors, each containing 768 components.
+
+Italian recordings longer than 10 s were divided into windows of 10 s, with a maximum of three windows per recording. The corresponding representations were averaged. The same procedure was applied to NeuroVoz and PC-GITA, whereas SVD sentences were limited to the first 10 s.
+
+For each speech task and hidden state, the representation of speaker $i$ was defined as
+
+\begin{equation}
+\mathbf{x}_i =
+\frac{1}{N_i}
+\sum_{j=1}^{N_i}\mathbf{h}_{ij},
+\end{equation}
+
+where $N_i$ is the number of recordings available for speaker $i$ and $\mathbf{h}_{ij}\in\mathbb{R}^{768}$ is the representation of recording $j$.
+
+The classifier was trained using 29 JESS sentences recorded by at least 80\% of the speakers in each age group, excluding the two sentences evaluated by listeners. The components of each speaker representation were standardized and reduced to 20 dimensions using principal component analysis (PCA). A logistic regression classifier with $L_2$ regularization ($C=0.1$) was trained to distinguish young from older speakers, with sex included as an additional explanatory variable.
+
+The age-related score was defined as
+
+\begin{equation}
+s_i = \log\left(\frac{p_i}{1-p_i}\right),
+\label{eq:age_score}
+\end{equation}
+
+where $p_i$ is the estimated probability that speaker $i$ belongs to the older age group. Higher scores indicate a greater probability of belonging to this group. Since training used chronological age group labels, the score does not directly represent perceived vocal age.
+
+Layer 6 of WavLM Base+ was selected before the perceptual analysis. The remaining hidden states were examined in sensitivity analyses. For application to independent corpora, the final classifier was trained using all 121 JESS speakers.
+
+
+\subsection{Perceptual validation}
+
+Scores for JESS speakers were obtained using stratified cross-validation with five folds and ten repetitions. For each speaker, probabilities obtained exclusively from models trained on other speakers were averaged before computing the score in Equation~\ref{eq:age_score}.
+
+Among older speakers, perceived vocal age was modeled as
+
+\begin{equation}
+y_i = \beta_0 + \beta_1 a_i + \beta_2 g_i + \beta_3 z_i
++ \boldsymbol{\gamma}^{\mathrm{T}}\mathbf{c}_i
++ \varepsilon_i,
+\label{eq:perceptual_regression}
+\end{equation}
+
+where $y_i$ is perceived vocal age, $a_i$ is chronological age, $g_i$ represents sex, $\mathbf{c}_i$ contains additional covariates, and $\varepsilon_i$ is the residual term. The standardized score is given by
+
+\begin{equation}
+z_i = \frac{s_i-\mu_s}{\sigma_s},
+\end{equation}
+
+where $\mu_s$ and $\sigma_s$ are the mean and standard deviation of the scores, respectively. In the perceptual analyses, $\mu_s$ and $\sigma_s$ were computed from the out-of-fold scores of the older speakers entering the regression ($n=59$). Under nested cross-validation, they were computed within each outer training partition from the inner cross-validation scores of its older speakers, and the same values were applied to the older speakers of the corresponding outer test partition, so that no test speaker contributed to the standardization. Standardization in the independent corpora is described in Section~\ref{sec:pathology}.
+
+The coefficient $\beta_3$ represents the adjusted difference in perceived vocal age, expressed in years, per standard deviation of the score. Statistical inference was based on heteroscedasticity consistent standard errors (HC3) and partial Spearman correlations.
+
+The primary regression model included recording level, noise floor, and dynamic range in addition to age and sex. Speaking rate, regional accent, and the remaining perceptual ratings were subsequently included as additional covariates. Speaking rate was characterized by the logarithm of sentence duration relative to the median duration of the corresponding sentence.
+
+Sensitivity to sentence content was assessed through five random splits, using half of the sentences for classifier training and the remaining half for evaluation. The same classification and regression procedures were applied to conventional acoustic features extracted using Praat,\cite{r28} including fundamental frequency statistics, jitter, shimmer, harmonics to noise ratio (HNR), CPPS, and the proportion of voiced frames.
+
+Before the perceptual analysis, a regression coefficient of at least 1.5 years per standard deviation of the score, with $p<0.01$, was defined as the criterion for a successful association.
+
+
+\subsection{Predictive performance and sensitivity analyses}
+
+Variability across the ten repetitions of cross-validation was assessed using the mean and standard deviation of $\beta_3$. Uncertainty associated with classifier training was estimated by repeating the complete computational procedure for 2,000 bootstrap samples of speakers, stratified by age group. Standardization, PCA, and logistic regression were fitted exclusively on the training partition of each fold. Repeated occurrences of the same speaker in a bootstrap sample were assigned to the same fold.
+
+Sensitivity to model configuration was assessed by varying the number of principal components from 5 to 40, the regularization parameter $C$ from 0.001 to 10, and the number of folds between 5 and 10. The primary configuration remained unchanged.
+
+Predictive performance was evaluated using ridge regression with five folds and ten repetitions of cross-validation. The contribution of the score was quantified by
+
+\begin{equation}
+\Delta R^2 =
+R^2_{\mathrm{with}}-R^2_{\mathrm{without}},
+\label{eq:delta_r2}
+\end{equation}
+
+where both coefficients of determination were computed on test data, with and without the score, respectively.
+
+Because score estimation and perceived age prediction involve two successive learning stages, predictive performance was also evaluated using nested cross-validation. Within each outer training partition, scores were obtained using an inner cross-validation procedure with five folds. The classifier was then trained on the complete outer training partition and applied to the outer test partition. The perceived age regression model was fitted using the scores of older speakers obtained through inner cross-validation and evaluated on older speakers in the outer test partition.
+
+Discriminant validity was assessed using separate regression models for each standardized perceptual rating, followed by a multiple regression model with the score as the dependent variable and all perceptual ratings as explanatory variables. The minimum detectable association with 80\% statistical power was estimated from the observed standard error of $\beta_3$.
+
+
+\subsection{Comparison of training objectives and speech representations}
+
+Two ridge regression models were trained to predict chronological age and perceived vocal age, respectively, using the same WavLM layer, number of principal components, and cross-validation partitions as the age classifier. Predictions for speakers excluded from training replaced the score in Equation~\ref{eq:perceptual_regression}.
+
+To examine the influence of the two distinct age groups in JESS, additional models were trained on 609 healthy SVD adults aged 18 to 84 years. These included a ridge regression model for continuous age prediction and a logistic regression classifier distinguishing speakers younger than 30 years from those aged 60 years or older, using balanced class weights. Both models were applied to JESS without further training.
+
+Classifiers were also trained using sustained vowels /a/, /i/, and /u/, individually and jointly, and using combinations of vowels and sentences. Conventional acoustic measures related to the glottal source were extracted using Praat.
+
+The same computational procedure was applied to the individual layers of HuBERT Base and wav2vec 2.0 Base,\cite{r29} and to the 88 functionals of the extended Geneva Minimalistic Acoustic Parameter Set (eGeMAPS),\cite{r30} extracted using openSMILE.\cite{r31}
+
+The influence of recording duration was examined using four randomly selected excerpts of 1, 2, or 3 s per speaker after removing initial and final silence. Classifiers were retrained using the averaged representations of these excerpts. Separate analyses for women and men were complemented by a regression model including an interaction between sex and the score.
+
+Differences between regression coefficients were assessed using 2,000 paired bootstrap resamples of older speakers, with Holm correction for multiple comparisons of representations. Statistical equivalence between models and training objectives was examined using the two one-sided tests (TOST) procedure with margins of 0.5 and 1.0 years per standard deviation of the score. These analyses were exploratory because the equivalence margins were selected after examining the results.
+
+
+\subsection{Comparison with an existing age estimator}
+
+The score was compared with chronological age estimates obtained using the audEERING model (\texttt{wav2vec2-large-robust-24-ft-age-gender}).\cite{r16} Estimates were averaged across the same JESS sentences and included in the perceptual regression model, separately and together with the score.
+
+For comparison of chronological age estimation errors, both quantities were calibrated using quadratic regression on healthy adult SVD speakers and evaluated through cross-validation with ten folds.
+
+
+\subsection{Influence of regional accent}
+
+The influence of regional accent was examined by removing its linear contribution to the speech representations before classifier training. Within each training partition, the representation components and accent ratings were centered separately for each age group. Regression coefficients estimated from the training data were used to remove the contribution associated with accent. The correction applied to test speakers required their accent ratings but not their age group labels.
+
+
+\subsection{Generalization across corpora}
+
+The classifier trained on JESS was applied to the four independent corpora without further training. Among healthy SVD speakers, the association between the score and chronological age was assessed using Spearman's rank correlation coefficient. Discrimination between speakers younger than 30 years and those aged 60 years or older was evaluated using the area under the receiver operating characteristic curve (AUC).
+
+The AUC was also computed for young and older Italian controls. In NeuroVoz and PC-GITA, correlations with chronological age were computed separately for each speech task among healthy controls. Confidence intervals were estimated from 2,000 bootstrap resamples of speakers, stratified by age group for AUC estimation.
+
+
+\subsection{Association with pathological conditions}
+\label{sec:pathology}
+
+In SVD, clinical analyses were restricted to speakers aged 45 years or older. The standardized score was modeled as
+
+\begin{equation}
+z_i = \alpha_0
++ \boldsymbol{\alpha}^{\mathrm{T}}\mathbf{d}_i
++ \alpha_1 a_i
++ \alpha_2 a_i^2
++ \alpha_3 g_i
++ \boldsymbol{\gamma}^{\mathrm{T}}\mathbf{q}_i
++ \varepsilon_i,
+\label{eq:svd_disease}
+\end{equation}
+
+where $\mathbf{d}_i$ contains indicators for the diagnostic categories and $\mathbf{q}_i$ contains acoustic measures associated with dysphonia. Healthy speakers formed the reference group. Acoustic covariates included CPPS from sentences and sustained vowel /a/, together with HNR, jitter, and shimmer from sustained vowel /a/.
+
+For the Italian corpus, NeuroVoz, and PC-GITA, the association with Parkinson's disease was investigated using
+
+\begin{equation}
+z_i = \delta_0+\delta_1D_i+\delta_2a_i+\delta_3g_i
++\varepsilon_i,
+\label{eq:pd_disease}
+\end{equation}
+
+where $D_i=1$ for patients and $D_i=0$ for healthy controls. Thus, $\delta_1$ represents the difference between groups after adjustment for age and sex.
+
+All regression models used HC3 standard errors. Scores were standardized separately within each corpus using all participants included in the analysis for SVD and the Italian corpus, and the standard deviation of healthy controls for each speech task in NeuroVoz and PC-GITA.
+
+Additional analyses in NeuroVoz and PC-GITA examined the associations with standardized UPDRS scores, Hoehn and Yahr stage, and disease duration, accounting for age and sex. In NeuroVoz, the mean overall grade of dysphonia (G) from the GRBAS scale was included as an additional covariate.
+
+
+\subsection{Temporal characteristics of speech}
+
+Voice activity detection (VAD) was based on an intensity threshold defined as the 99th percentile of the frame intensity distribution minus 25 dB. Silent intervals shorter than 0.25 s between speech segments were included in the speech segments. Total recording duration was decomposed as
+
+\begin{equation}
+T_{\mathrm{total}} =
+T_{\mathrm{initial}}
++ T_{\mathrm{speech}}
++ T_{\mathrm{pauses}}
++ T_{\mathrm{final}},
+\label{eq:speech_duration}
+\end{equation}
+
+where $T_{\mathrm{initial}}$ and $T_{\mathrm{final}}$ represent initial and final silence, $T_{\mathrm{speech}}$ is net speech time, and $T_{\mathrm{pauses}}$ is cumulative internal pause duration (Figure~S1).
+
+For recordings with identical verbal content, net speech time was used as an indirect indicator of articulation rate. Automatic syllable nucleus detection\cite{r32} produced inconsistent counts across groups reading the same Italian text. Consequently, articulation rate in syllables per second was not reported.
+
+Two Italian recordings containing consecutive readings of the same text were identified by syllable nucleus counts exceeding 1.6 times the corresponding group median. They were segmented at the longest pause between 30\% and 70\% of cumulative speech time.
+
+
+\subsection{Influence of silence and recording conditions}
+
+The contribution of silence was examined by recomputing speech representations after concatenating the segments identified by VAD. Signal to noise ratio (SNR) and noise floor were included as additional covariates in the clinical regression models.
+
+For the Italian corpus, background noise extracted from recordings of young controls was added to recordings of older controls and patients to reproduce the relative noise levels of the younger group. Age group discrimination was also evaluated using logistic regression with leave one out cross-validation, considering SNR alone and SNR combined with the score.
+
+Additional experiments used a bandpass filter between 300 and 3,400 Hz, with and without the addition of noise within the same frequency band at a level of 15 dB below that of speech.
+
+
+\subsection{Mediation analysis and pooled clinical estimates}
+
+Mediation analysis was used to examine the statistical contribution of net speech time to the association between pathological conditions and the score:
+
+\begin{equation}
+T_i = \eta_0+\eta_1D_i
++\boldsymbol{\eta}^{\mathrm{T}}\mathbf{c}_i+u_i,
+\label{eq:mediation_duration}
+\end{equation}
+
+\begin{equation}
+z_i = \theta_0+\theta_1D_i+\theta_2T_i
++\boldsymbol{\theta}^{\mathrm{T}}\mathbf{c}_i
++\varepsilon_i,
+\label{eq:mediation_score}
+\end{equation}
+
+where $T_i$ is net speech time, $D_i$ indicates the pathological condition, and $\mathbf{c}_i$ contains the adjustment covariates.
+
+The indirect association through net speech time was estimated as
+
+\begin{equation}
+\Delta_{\mathrm{indirect}}=\eta_1\theta_2,
+\end{equation}
+
+and the association remaining after adjustment for net speech time as
+
+\begin{equation}
+\Delta_{\mathrm{adjusted}}=\theta_1.
+\end{equation}
+
+Confidence intervals were estimated from 2,000 bootstrap resamples of speakers, stratified by diagnostic group, using the percentile method. The decomposition was interpreted statistically rather than causally.
+
+The main exploratory analysis of SVD and the Italian corpus used scores obtained after silence removal and adjusted for net speech time. Estimates were pooled using a fixed effect model with inverse variance weighting:
+
+\begin{equation}
+\widehat{\Delta}_{\mathrm{pooled}} =
+\frac{\displaystyle\sum_{k=1}^{K}
+w_k\widehat{\Delta}_k}
+{\displaystyle\sum_{k=1}^{K}w_k},
+\qquad
+w_k=\frac{1}{\mathrm{SE}(\widehat{\Delta}_k)^2},
+\label{eq:pooled_disease}
+\end{equation}
+
+where $\widehat{\Delta}_k$ and $\mathrm{SE}(\widehat{\Delta}_k)$ are the adjusted difference and its standard error for corpus $k$, respectively, and $K=2$.
+
+The same pooling procedure was applied to the adjusted differences obtained from sentence recordings in NeuroVoz and PC-GITA. Heterogeneity between these estimates was assessed using Cochran's $Q$ statistic. Cumulative net speech time and total recording duration across sentences were examined separately in the mediation analysis, with additional adjustment for SNR.
+
+The clinical analyses were exploratory. The main analytical configuration for SVD and the Italian corpus was selected after examining recording duration, and the analyses of NeuroVoz and PC-GITA were conducted subsequently. Alternative configurations were examined through sensitivity analyses.
+
+
+\subsection{Applicability across speech tasks and distribution shift}
+
+Applicability to speech tasks other than those used for training was assessed using three criteria: score saturation, the proportion of scores outside the training range, and distance from the training representations in the PCA space.
+
+Absolute scores exceeding 13.8 were considered saturated, corresponding approximately to probabilities below $10^{-6}$ or above $1-10^{-6}$. This criterion was introduced after observing saturation for sustained vowels. Results were not interpreted for tasks in which most speakers exhibited saturated scores.
+
+The squared standardized distance from the center of the training representations was defined as
+
+\begin{equation}
+D_i =
+\sum_{j=1}^{20}
+\left(\frac{u_{ij}}{\sigma_j}\right)^2,
+\label{eq:distribution_distance}
+\end{equation}
+
+where $u_{ij}$ is the value of principal component $j$ for speaker $i$ and $\sigma_j$ is its standard deviation in the training data.
+
+The reference threshold $D_{\mathrm{ref}}$ was defined as the 99th percentile of the distances among the 121 JESS training speakers. Since these distances were computed in the PCA space fitted to the same data, this threshold was used as an empirical reference rather than a formally calibrated criterion for distribution shift.
+
+For each corpus and speech task, the proportion of speakers exceeding the threshold was computed, together with the median normalized distance
+
+\begin{equation}
+R_D =
+\frac{\mathrm{median}(D_i)}{D_{\mathrm{ref}}}.
+\label{eq:normalized_distance}
+\end{equation}
+
+Larger values of $R_D$ indicate greater discrepancy between the representations of a given speech task and those used for classifier training.
+\vfill\break
+
+\section{Results}
+
+Additional numerical results of the secondary analyses are given in Table~S1.
+
+\subsection{Perceptual validation and predictive performance}
+
+Among the 59 older JESS speakers, an increase of one standard deviation in the age-related score was associated with a 4.03-year increase in perceived vocal age after adjustment for chronological age, sex, and recording conditions (95\% CI: 2.55 to 5.52 years; $p=1.0\times10^{-7}$; Table~\ref{tab:2} and Figure~\ref{fig:fig1}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Association between the age-related score and perceived vocal age among older JESS speakers ($n=59$). Covariates are included cumulatively. The last row reports the range of coefficients and the largest $p$ value across five sentence splits.}
+\label{tab:2}
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{0.33\textwidth}
+>{\centering\arraybackslash}p{0.10\textwidth}
+>{\centering\arraybackslash}p{0.17\textwidth}
+>{\centering\arraybackslash}p{0.15\textwidth}
+>{\centering\arraybackslash}p{0.10\textwidth}@{}}
+\toprule
+
+\textbf{Adjustment variables} &
+\textbf{Years per SD} &
+\textbf{95\% CI} &
+\textbf{$p$} &
+\textbf{Partial $\rho$} \\
+
+\midrule
+
+Age and sex &
+3.69 & 2.27 to 5.12 & $3.8\times10^{-7}$ & 0.52 \\
+
++ Recording conditions (primary model) &
+4.03 & 2.55 to 5.52 & $1.0\times10^{-7}$ & 0.56 \\
+
++ Speaking rate &
+4.17 & 2.58 to 5.77 & $2.9\times10^{-7}$ & 0.56 \\
+
++ Regional accent &
+2.70 & 1.44 to 3.95 & $2.5\times10^{-5}$ & 0.51 \\
+
++ All other perceptual ratings &
+2.23 & 1.25 to 3.20 & $7.9\times10^{-6}$ & 0.57 \\
+
+Separate sentence subsets for training and evaluation &
+4.08 & 3.81 to 4.33 (range) & $1.2\times10^{-5}$ & 0.55 \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.65\textwidth,keepaspectratio]{figures/fig1}
+\caption{Association between perceived vocal age and the age-related score among older JESS speakers ($n=59$). Both axes show residuals after adjustment for chronological age, sex, recording level, noise floor, and dynamic range. The line represents the least squares fit.}
+\label{fig:fig1}
+\end{figure}
+
+Across the ten repetitions of cross-validation, the regression coefficient was $3.83\pm0.32$ years per standard deviation of the score. Bootstrap resampling of the complete computational procedure yielded a 95\% CI of 2.1 to 5.3 years.
+
+The classifier distinguished young from older speakers with an AUC of 0.996 (95\% CI: 0.988 to 1.000). Among older speakers, chronological age and sex explained only 5\% of the variability in perceived vocal age. On average, listeners perceived these speakers as approximately 12 years younger than their chronological age.
+
+The association remained significant after adjustment for speaking rate and when different sentence subsets were used for training and evaluation. Adjustment for regional accent and the remaining perceptual ratings reduced the coefficient but did not eliminate the association (Table~\ref{tab:2}).
+
+In the prediction of perceived vocal age, chronological age and sex yielded an $R^2$ of $-0.05\pm0.03$. Including conventional acoustic measures, speaking rate, and recording conditions resulted in an $R^2$ of $-0.12\pm0.07$, whereas the model including chronological age, sex, and the score achieved $0.30\pm0.06$.
+
+Under nested cross-validation, the inclusion of the score increased $R^2$ from $-0.05\pm0.03$ to $0.28\pm0.06$, corresponding to $\Delta R^2=0.33\pm0.05$. The associated regression coefficient was 3.86 years per standard deviation (95\% CI: 2.36 to 5.36 years; $p=4.5\times10^{-7}$).
+
+
+\subsection{Comparison of training objectives and speech representations}
+
+Models trained to distinguish chronological age groups or predict chronological age yielded similar associations with perceived vocal age (Table~\ref{tab:3}). The paired difference between the corresponding regression coefficients was $-0.03$ years per standard deviation (90\% CI: $-0.41$ to 0.34), supporting equivalence within the exploratory margin of $\pm0.5$ years.
+
+Training directly on perceived vocal age yielded a larger coefficient of 4.72 years per standard deviation and a mean absolute error of 3.8 years. However, equivalence with the age group classifier was not established within the margin of $\pm1.0$ years.
+
+Models trained on healthy SVD adults and applied to JESS also showed significant associations with perceived vocal age. The regression coefficients were 3.62 and 3.00 years per standard deviation for continuous age prediction and age group classification, respectively. The paired difference was not statistically significant ($p=0.066$).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Comparison of training objectives, speech tasks, and acoustic representations among older JESS speakers ($n=59$). AUC refers to the discrimination between young (18 to 25 years) and older (60 to 81 years) JESS speakers, computed from out-of-fold predictions for models trained on JESS and from predictions without further training for models trained on SVD; dashes indicate that the AUC was not computed. Regression coefficients are adjusted for chronological age, sex, and recording conditions. JESS predictions were obtained for speakers excluded from training. Models trained on SVD were applied to JESS without further training.}
+\label{tab:3}
+
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{0.34\textwidth}
+>{\centering\arraybackslash}p{0.11\textwidth}
+>{\centering\arraybackslash}p{0.10\textwidth}
+>{\centering\arraybackslash}p{0.18\textwidth}
+>{\centering\arraybackslash}p{0.14\textwidth}@{}}
+
+\toprule
+
+\textbf{Model or representation} &
+\textbf{AUC} &
+\textbf{Years per SD} &
+\textbf{95\% CI} &
+\textbf{$p$} \\
+
+\midrule
+
+\multicolumn{5}{@{}l}{\emph{Training objective, WavLM layer 6}} \\
+
+Age group classification, JESS &
+0.996 & 4.03 & 2.55 to 5.52 & $1.0\times10^{-7}$ \\
+
+Chronological age regression, JESS &
+0.997 & 4.06 & 2.60 to 5.53 & $5.8\times10^{-8}$ \\
+
+Perceived age regression, JESS &
+0.995 & 4.72 & 3.48 to 5.97 & $1.0\times10^{-13}$ \\
+
+Chronological age regression, SVD &
+0.982 & 3.62 & 1.71 to 5.52 & $2.0\times10^{-4}$ \\
+
+Age group classification, SVD &
+0.957 & 3.00 & 1.02 to 4.99 & $3.1\times10^{-3}$ \\
+
+\addlinespace
+
+\multicolumn{5}{@{}l}{\emph{Speech tasks, models trained on JESS}} \\
+
+Sustained vowels /a/, /i/, /u/ &
+0.897 & 0.68 & $-0.95$ to 2.32 & 0.41 \\
+
+Praat measures from vowels &
+0.936 & 1.09 & $-0.73$ to 2.91 & 0.24 \\
+
+Sentences and sustained vowels &
+0.992 & 3.18 & 1.32 to 5.03 & $7.9\times10^{-4}$ \\
+
+\addlinespace
+
+\multicolumn{5}{@{}l}{\emph{Speech representations, sentences from JESS}} \\
+
+HuBERT Base, layer 6 &
+-- & 4.42 & 2.92 to 5.93 & $8.2\times10^{-9}$ \\
+
+wav2vec 2.0 Base, layer 6 &
+-- & 4.69 & 3.49 to 5.89 & $1.7\times10^{-14}$ \\
+
+eGeMAPS, 88 functionals &
+-- & 1.41 & $-0.26$ to 3.08 & 0.10 \\
+
+Praat acoustic features &
+0.857 & 1.40 & $-0.12$ to 2.92 & 0.07 \\
+
+Pretrained audEERING estimator &
+0.999 & 3.34 & 1.59 to 5.09 & $1.8\times10^{-4}$ \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+The audEERING estimator yielded a regression coefficient of 3.34 years per standard deviation. When both estimators were included in the same regression model, the coefficient associated with the age-related score remained significant (3.13 years per standard deviation; 95\% CI: 1.27 to 4.99; $p=0.001$), whereas the coefficient for audEERING was 1.43 ($p=0.18$). However, the paired comparison did not establish a significant difference between the two estimators.
+
+Among older JESS speakers, the median chronological age was 68 years, compared with 56 years for perceived vocal age and 60.5 years for the age estimated by audEERING.
+
+Connected speech yielded stronger associations with perceived vocal age than sustained vowels, despite the ability of vowel representations to distinguish chronological age groups (AUC of 0.897). The paired difference between the coefficients obtained from sentences and vowels was 3.35 years per standard deviation (95\% CI: 1.72 to 4.95; Holm adjusted $p<0.001$).
+
+The difference persisted when excerpts of equal duration were compared. For excerpts of 1 s, the coefficients were 2.45 years per standard deviation for sentences and 0.05 for vowels, with a paired difference of 2.40 years (bootstrap 95\% CI: 0.10 to 4.66; $p=0.044$). For sentence excerpts of 2 s, the coefficient increased to 4.33 years per standard deviation.
+
+All three SSL models yielded stronger associations with perceived vocal age than eGeMAPS in paired comparisons (Holm adjusted $p\leq0.002$). WavLM also yielded a larger coefficient than the Praat representation extracted from sentences, with a paired difference of 2.63 years per standard deviation (95\% CI: 1.20 to 3.99).
+
+The coefficient obtained with wav2vec 2.0 exceeded that obtained with WavLM by 0.66 years per standard deviation (90\% CI: 0.15 to 1.16). Across the three SSL models, the strongest associations were generally observed in the intermediate and upper layers.
+
+
+\subsection{Discriminant validity and sensitivity analyses}
+
+Among the perceptual characteristics evaluated by listeners, perceived vocal age showed the strongest association with the score. The standardized regression coefficient was 0.69 (95\% CI: 0.44 to 0.95), compared with absolute coefficients ranging from 0.27 to 0.37 for the remaining perceptual ratings.
+
+When all perceptual ratings were included simultaneously as predictors of the score, significant associations remained for perceived vocal age (0.97; $p=3.6\times10^{-8}$) and likeability ($-0.56$; $p=0.005$).
+
+Regional accent and attractiveness were correlated with perceived vocal age ($\rho=0.63$ and $\rho=-0.73$, respectively). Removing the linear contribution of regional accent from the speech representations reduced its correlation with the score from 0.39 to 0.16, while classification performance remained essentially unchanged (AUC of 0.995).
+
+After this correction, the association with perceived vocal age remained significant, with a coefficient of 3.08 years per standard deviation (95\% CI: 1.30 to 4.87; $p=6.9\times10^{-4}$). Additional adjustment for regional accent yielded a coefficient of 3.11 years per standard deviation.
+
+Weak correlations were observed between the score and jitter ($\rho=0.05$), shimmer ($\rho=0.02$), HNR ($\rho=-0.15$), and CPPS ($\rho=0.15$). A larger correlation was observed with the temporal measure associated with slower speech ($\rho=0.33$).
+
+Eleven of the 13 WavLM hidden states yielded significant associations after Bonferroni correction, with the largest coefficients observed in layers 8 to 10 (Figure~\ref{fig:fig2}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth,keepaspectratio]{figures/fig2}
+\caption{Regression coefficients and 95\% confidence intervals for the association with perceived vocal age across WavLM Base+ layers among older JESS speakers. Coefficients are expressed in years per standard deviation of the score and adjusted for chronological age, sex, recording conditions, and speaking rate. The filled point identifies layer 6, selected before the perceptual analysis.}
+\label{fig:fig2}
+\end{figure}
+
+Across 31 model configurations, the regression coefficients remained positive, ranging from 2.1 to 4.3 years per standard deviation. The smallest coefficient was obtained with $C=10$. Among young speakers, the coefficient was 2.6 years per standard deviation (95\% CI: 1.6 to 3.5).
+
+The estimated coefficient was larger among older women (5.18 years per standard deviation) than among older men (2.39 years). However, the interaction between sex and the score was not statistically significant ($p=0.11$).
+
+Given the available sample size and the observed standard error, the minimum effect detectable with 80\% statistical power at $\alpha=0.01$ was approximately 2.6 years per standard deviation. The estimated power for detecting the predefined effect of 1.5 years was 27\%.
+
+
+\subsection{Generalization across corpora and speech tasks}
+
+When applied to independent corpora without further training, the score remained associated with chronological age, particularly among healthy speakers in SVD and PC-GITA (Table~\ref{tab:4}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Association between the score and chronological age in independent corpora. Confidence intervals were estimated using 2,000 bootstrap resamples. In the Italian corpus, age group was confounded with recording conditions.}
+\label{tab:4}
+
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{0.25\textwidth}
+>{\raggedright\arraybackslash}p{0.18\textwidth}
+>{\centering\arraybackslash}p{0.11\textwidth}
+>{\centering\arraybackslash}p{0.10\textwidth}
+>{\centering\arraybackslash}p{0.09\textwidth}
+>{\centering\arraybackslash}p{0.15\textwidth}@{}}
+
+\toprule
+
+\textbf{Corpus} &
+\textbf{Analysis} &
+\textbf{$n$} &
+\textbf{Metric} &
+\textbf{Value} &
+\textbf{95\% CI} \\
+
+\midrule
+
+SVD healthy &
+Age &
+628 & $\rho$ & 0.51 & 0.44 to 0.57 \\
+
+SVD healthy, women &
+Age &
+377 & $\rho$ & 0.42 & 0.32 to 0.51 \\
+
+SVD healthy, men &
+Age &
+251 & $\rho$ & 0.50 & 0.40 to 0.60 \\
+
+SVD healthy &
+Under 30 vs 60 or older &
+445 vs 24 & AUC & 0.977 & 0.957 to 0.991 \\
+
+Italian healthy &
+Young vs older &
+15 vs 21 & AUC & 0.962 & 0.892 to 1.000 \\
+
+PC-GITA controls &
+Sentences &
+50 & $\rho$ & 0.65 & 0.44 to 0.80 \\
+
+PC-GITA controls &
+Text reading &
+50 & $\rho$ & 0.53 & 0.32 to 0.70 \\
+
+PC-GITA controls &
+Monologues &
+50 & $\rho$ & 0.40 & 0.17 to 0.60 \\
+
+NeuroVoz controls &
+Sentences &
+53 & $\rho$ & 0.28 & 0.02 to 0.50 \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth,keepaspectratio]{figures/fig3}
+\caption{Application of the classifier trained on JESS to independent corpora without further training. (a) Scores for healthy SVD speakers according to chronological age, with the line connecting age group medians. (b) Scores for young healthy, older healthy, and Parkinson's disease speakers in the Italian corpus, with boxes representing quartiles and points representing individual speakers. Younger Italian speakers were recorded under noisier conditions.}
+\label{fig:fig3}
+\end{figure}
+
+In SVD, the median score increased from $-7.8$ among speakers younger than 30 years to 4.4 among those aged 70 years or older (Figure~\ref{fig:fig3}). However, only 24 healthy speakers were aged 60 years or older. Restricting the analysis to adults ($n=609$) yielded a similar correlation ($\rho=0.52$).
+
+The audEERING estimator provided more accurate chronological age estimates in SVD. After calibration, the mean absolute errors were 5.2 years for audEERING, 6.9 years for the score, and 7.9 years for a predictor based on median age.
+
+In PC-GITA, correlations were stronger for sentences and text reading than for monologues, diadochokinetic tasks ($\rho=0.21$), and sustained vowels ($\rho=-0.09$). The correlation obtained for sentence repetition in NeuroVoz was smaller than that obtained for sentences in PC-GITA.
+
+Although the classifier distinguished young from older Italian controls with an AUC of 0.962, recording quality differed substantially between age groups. SNR alone yielded an AUC of 0.99, with limited overlap between groups. Among young speakers, SNR was negatively correlated with the score ($\rho=-0.64$; $p=0.010$).
+
+Bandpass filtering and controlled noise addition yielded AUC values of 0.978 and 0.994, respectively. Adding background noise from recordings of young speakers to those of older speakers reduced the AUC to 0.921. These experiments did not exclude the influence of other recording channel characteristics, such as microphones and room acoustics.
+
+The distribution of scores also varied across speech tasks. For sustained vowels, the scores of all NeuroVoz speakers and 94\% of PC-GITA speakers fell outside the JESS training range. The corresponding proportions were 1 to 2\% for sentences, 6\% for text reading, and 11\% for monologues.
+
+Diadochokinetic tasks yielded intermediate proportions of 14\% in NeuroVoz and 32\% in PC-GITA. Differences between patients and controls also had opposite directions in these tasks, corresponding to 0.45 and $-0.35$ standard deviations, respectively.
+
+The median normalized distance in Equation~\ref{eq:normalized_distance} ranged from 1.06 to 1.12 for sentences, 1.8 to 2.0 for text reading and monologues, 4.5 to 5.9 for diadochokinetic tasks, and 17 to 20 for sustained vowels. Given these discrepancies relative to the training data, clinical differences obtained from sustained vowels and diadochokinetic tasks were not interpreted.
+
+
+\subsection{Association with pathological conditions}
+
+Positive adjusted differences between participants with neurological disorders and healthy controls were observed in all four clinical corpora, although their magnitudes and statistical uncertainties varied (Table~\ref{tab:5}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Exploratory associations between neurological disorders and the age-related score, expressed in standard deviations (SD). SVD estimates were adjusted for age, squared age, sex, and acoustic measures of dysphonia. Estimates from the remaining corpora were adjusted for age and sex. SVD and Italian scores were obtained after silence removal. NeuroVoz and PC-GITA scores were obtained from complete recordings. Duration adjustment included net speech time. Scores were standardized within each corpus: in SVD and the Italian corpus by the mean and standard deviation of all participants included in the comparison, and in NeuroVoz and PC-GITA by the standard deviation of the healthy controls for each speech task, so that differences are expressed in control standard deviations in those two corpora. In SVD and the Italian corpus, both the unadjusted and the duration-adjusted differences and their confidence intervals were obtained from the mediation analysis, using 2,000 bootstrap resamples of speakers stratified by diagnostic group (percentile method). In NeuroVoz and PC-GITA, confidence intervals of the unadjusted differences were obtained from HC3 standard errors, and those of the duration-adjusted differences from the same bootstrap procedure. Pooled estimates used fixed-effect inverse variance weighting of the corpus estimates and their standard errors. Dysphonia grade was available only in NeuroVoz.}
+\label{tab:5}
+
+\begin{tabular}{@{}
+>{\raggedright\arraybackslash}p{0.29\textwidth}
+>{\centering\arraybackslash}p{0.11\textwidth}
+>{\centering\arraybackslash}p{0.16\textwidth}
+>{\centering\arraybackslash}p{0.16\textwidth}
+>{\centering\arraybackslash}p{0.16\textwidth}@{}}
+
+\toprule
+
+\textbf{Comparison} &
+\textbf{$n$} &
+\textbf{Difference, SD (95\% CI)} &
+\textbf{Adjusted for duration} &
+\textbf{Adjusted for dysphonia grade} \\
+
+\midrule
+
+SVD neurological disorders vs healthy &
+31 vs 66 &
+0.66 (0.18 to 1.14) &
+0.32 ($-0.09$ to 0.69) &
+-- \\
+
+Italian Parkinson's disease vs older healthy &
+28 vs 21 &
+0.71 (0.25 to 1.22) &
+0.58 (0.13 to 1.09) &
+-- \\
+
+Pooled SVD and Italian &
+59 vs 87 &
+0.68 (0.33 to 1.03) &
+0.40 (0.08 to 0.72) &
+-- \\
+
+NeuroVoz, sentences &
+53 vs 53 &
+0.46 (0.02 to 0.91) &
+0.72 (0.14 to 1.30) &
+0.24 ($-0.19$ to 0.67) \\
+
+PC-GITA, sentences &
+50 vs 50 &
+0.23 ($-0.13$ to 0.59) &
+0.29 ($-0.04$ to 0.61) &
+-- \\
+
+PC-GITA, text reading &
+50 vs 50 &
+0.43 (0.02 to 0.84) &
+-- &
+-- \\
+
+Pooled NeuroVoz and PC-GITA, sentences &
+103 vs 103 &
+0.32 (0.04 to 0.60) &
+-- &
+-- \\
+
+\bottomrule
+\end{tabular}
+\end{table}
+
+The adjusted differences were 0.66 standard deviations in SVD and 0.71 in the Italian corpus. Differences in recording conditions between patients and controls could not be excluded in either corpus.
+
+Smaller estimates were obtained in NeuroVoz and PC-GITA, where patients and controls were recorded using the same protocol within each corpus. For sentences, the pooled difference was 0.32 standard deviations (95\% CI: 0.04 to 0.60; $p=0.02$). Cochran's test did not identify significant heterogeneity between these two estimates ($Q=0.64$; $p=0.42$).
+
+In NeuroVoz, the difference between patients and controls before adjustment for age was 1.03 standard deviations. In PC-GITA, the corresponding adjusted difference for monologues was 0.21 standard deviations (95\% CI: $-0.14$ to 0.56).
+
+In NeuroVoz, mean dysphonia grade was higher among patients than controls (0.70 versus 0.20). The association between dysphonia grade and the score did not reach statistical significance (0.42 standard deviations; $p=0.08$). Including dysphonia grade as a covariate reduced the adjusted difference between patients and controls from 0.46 to 0.24 standard deviations.
+
+No significant associations were identified with UPDRS scores, Hoehn and Yahr stage, or disease duration. The coefficients for standardized UPDRS scores were 0.20 in NeuroVoz ($p=0.14$) and 0.12 in PC-GITA ($p=0.42$).
+
+Among the other diagnostic categories in SVD, positive differences were observed for recurrent laryngeal nerve paralysis and inflammatory disorders. Neither remained significant after correction for multiple comparisons. For Vox senilis, the estimated difference was 0.36 standard deviations (95\% CI: $-0.16$ to 0.88).
+
+
+\subsection{Influence of temporal characteristics and recording conditions}
+
+In SVD, approximately half of the difference between participants with neurological disorders and healthy controls was statistically associated with net speech time. The estimated indirect association was 0.35 standard deviations (95\% CI: 0.14 to 0.60; Figure~\ref{fig:figure4}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth,keepaspectratio]{figures/fig4.png}
+\caption{Statistical decomposition of the association between neurological disorders and the age-related score through net speech time. The estimated components represent statistical associations rather than causal effects.}
+\label{fig:figure4}
+\end{figure}
+
+In the Italian corpus, net speech time and total recording duration accounted statistically for 19\% and 36\% of the estimated difference between patients and controls, respectively. After adjustment for net speech time, the pooled difference for SVD and the Italian corpus was 0.40 standard deviations (95\% CI: 0.08 to 0.72; $p=0.013$).
+
+In contrast, adjustment for net speech time did not reduce the estimated differences in NeuroVoz and PC-GITA. Median cumulative net speech times were 35 and 63 s for patients and controls in NeuroVoz, compared with 31 and 33 s in PC-GITA. Additional adjustment for SNR in NeuroVoz yielded a difference of 0.67 standard deviations (95\% CI: 0.05 to 1.29).
+
+In SVD, median net speech time was longer among speakers with neurological disorders than among controls (2.45 versus 1.99 s). Italian patients and controls exhibited similar net speech times (46.8 versus 47.5 s), but patients produced longer internal pauses (20.1 versus 14.0 s) and longer initial and final silence (Figure~S2).
+
+The pooled estimate for SVD and the Italian corpus remained between 0.37 and 0.39 standard deviations when complete recordings were used, total recording duration replaced net speech time, or recording quality was included as an additional covariate.
+
+However, the Italian estimates were sensitive to signal processing and recording date. Bandpass filtering reduced the adjusted difference from 0.61 to 0.36 standard deviations, whereas subsequent noise addition yielded a difference of 0.57.
+
+When the analysis was restricted to the 18 patients recorded in 2017, the estimated difference was 0.94 standard deviations (95\% CI: 0.25 to 1.63). Additional adjustment for reading duration reduced this estimate to 0.24 standard deviations (95\% CI: $-0.12$ to 0.59).
+
+These results indicate that temporal characteristics and recording conditions influenced the clinical estimates, particularly in SVD and the Italian corpus.
+
+
+\section{Discussion}
+
+\subsection{Perceived vocal age and self-supervised speech representations}
+
+The results demonstrate that SSL representations contain information associated with perceived vocal age that is not explained by chronological age alone. Among older JESS speakers, this association persisted after adjustment for sex, recording conditions, speaking rate, and other perceptual characteristics. Including the score increased the predictive $R^2$ by 0.33 under nested cross-validation.
+
+An important observation is that the association was not specific to WavLM or to age group classification. Similar results were obtained using HuBERT, wav2vec 2.0, and models trained to predict chronological age. Direct training on perceived vocal age yielded a larger regression coefficient, although equivalence was established only between the age group classifier and the chronological age regression model, using an exploratory margin.
+
+The association obtained with models trained on healthy SVD speakers further suggests that information about perceived vocal age can be extracted from speech representations even when listener ratings are unavailable during training.
+
+Although the score provided information beyond that obtained using the audEERING estimator, the paired comparison did not establish its superiority. Moreover, audEERING achieved lower chronological age estimation errors in SVD. Accurate chronological age prediction and the characterization of perceived vocal age should therefore be regarded as distinct objectives.
+
+The score should also be distinguished from computational indicators of biological aging.\cite{r2,r3,r20} Its interpretation is supported by listener judgments rather than independent physiological measurements. The present results do not establish that the score measures biological or physiological aging.
+
+
+\subsection{Contribution of phonation and connected speech}
+
+The stronger associations obtained from sentences compared with sustained vowels suggest that perceived vocal age depends on speech characteristics that are not fully represented by sustained phonation. The difference persisted for excerpts of equal duration, although this comparison was restricted to excerpts of 1 s.
+
+Articulation, prosody, and temporal organization may contribute to this difference. However, the perceptual ratings in JESS were based on sentences. Part of the advantage of connected speech may therefore result from the correspondence between the material evaluated by listeners and that analyzed computationally.
+
+Previous resynthesis studies demonstrated that changes in speaking rate can influence perceived vocal age.\cite{r8,r10} Although the score was correlated with slower speech, its association with perceived vocal age remained significant after adjustment for speaking rate.
+
+The weak correlations with jitter, shimmer, HNR, and CPPS suggest that these individual measures do not adequately characterize the variation captured by the score. This does not exclude a contribution from phonation, since SSL representations may capture acoustic patterns and interactions that are not described by individual parameters.
+
+The stronger associations generally observed in the intermediate and upper layers are consistent with earlier investigations showing that different SSL layers contain different types of speech information.\cite{r14,r15} Nevertheless, the specific acoustic and linguistic characteristics associated with perceived vocal age remain to be identified.
+
+
+\subsection{Generalization across corpora and speech tasks}
+
+The associations with chronological age observed in independent corpora indicate that part of the information captured by the classifier was preserved across languages and recording conditions. This was particularly evident in SVD and PC-GITA.
+
+Generalization was not uniform across corpora. The weaker correlation in NeuroVoz may reflect differences in speech tasks, participant characteristics, or recording conditions. In the Italian corpus, the association between age group and recording quality prevented a clear separation of these contributions. Filtering and noise addition did not exclude the influence of other recording channel characteristics.
+
+The distribution analysis also showed that representations of sustained vowels and diadochokinetic tasks differed substantially from those of the sentences used for training. Their scores therefore require particular caution.
+
+This observation should be distinguished from the comparison performed in JESS, where separate classifiers were trained using sustained vowels. The JESS results concern the information available in different speech tasks, whereas the external analyses concern the applicability of a classifier trained exclusively on sentences.
+
+Since perceived vocal age was not assessed by listeners in the independent corpora, these experiments provide evidence of transfer of information related to chronological age, but not external validation of perceived vocal age.
+
+
+\subsection{Clinical implications}
+
+Higher scores were observed among participants with neurological disorders in all four clinical corpora. However, the smaller estimated differences in NeuroVoz and PC-GITA suggest that the larger differences observed in SVD and the Italian corpus may partly reflect differences in recording conditions, speech tasks, or participant characteristics.
+
+Temporal characteristics did not explain the clinical associations consistently across corpora. Net speech time accounted statistically for approximately half of the estimated difference in SVD, but adjustment for this variable did not reduce the differences in NeuroVoz or PC-GITA.
+
+In the Italian corpus, patients and older controls exhibited similar net speech times but different pause patterns. This is partly consistent with previous observations that treated patients with Parkinson's disease may exhibit articulation rates similar to those of healthy controls.\cite{r22} Differences in speech tasks and temporal analysis procedures may explain the contrasting results concerning pauses.
+
+The persistence of clinical associations after silence removal indicates that these associations cannot be attributed solely to silent segments. However, concatenating speech segments modifies the temporal structure of the signal and may influence the contextual representations produced by SSL models.
+
+In NeuroVoz, adjustment for dysphonia grade reduced the estimated difference between patients and controls. Although this suggests a possible contribution from voice quality, the association with dysphonia grade was not statistically significant.
+
+The absence of significant associations with motor severity may reflect differences between the characteristics captured by the score and those assessed by clinical scales. Limited sample sizes may also have contributed to these results.
+
+The estimated difference between speakers with Vox senilis and healthy controls was positive but statistically uncertain. A clinical diagnosis associated with physiological vocal aging does not necessarily correspond to a particular perceived vocal age.
+
+Taken together, the clinical results suggest that some pathological changes in voice and speech may overlap with characteristics associated with perceived vocal age. Without independent listener assessments, however, higher scores among patients cannot be interpreted as evidence of greater perceived vocal age. The observational design also prevents causal interpretation of the statistical decompositions.
+
+
+\subsection{Limitations and future research}
+
+The main limitation is that perceptual validation was restricted to JESS. Moreover, the listeners were young students, and age perception may depend on the age of the listener.\cite{r4} Future investigations should include listeners from different age groups and examine agreement between their assessments.
+
+The sample of 59 older JESS speakers provided limited statistical power for detecting smaller associations and differences between sexes. Although the estimated association was larger among women, physiological differences in vocal aging between women and men\cite{r33} cannot be related to differences in the score without further evidence.
+
+The clinical analyses were exploratory, and several analytical decisions were made after examining the data. The heterogeneity of neurological conditions in SVD, the limited number of older healthy controls, and the confounding between age group and recording conditions in the Italian corpus restrict the interpretation of the clinical estimates. In particular, pooling SVD and Italian results provides an exploratory quantitative summary rather than a general estimate of the association with neurological disorders.
+
+Temporal measurements were also subject to uncertainty, particularly in recordings containing hesitations, repetitions, and substantial variations in intensity. Cumulative speech time may additionally depend on the amount of material available for each participant. Dysphonia assessments were available only in NeuroVoz and were obtained from a single expert.
+
+Finally, the classifier was trained on sentences recorded under studio conditions. Further studies should examine spontaneous speech, alternative speech tasks, recording protocols, and languages. Perceptual assessments using both sentences and sustained vowels would help distinguish the relative contributions of phonation and connected speech.
+
+Independent perceptual validation of clinical recordings, using predefined analysis protocols, is necessary before the score can be interpreted as an indicator of perceived vocal age in clinical populations.
+
+\section{Conclusions}
+
+Self-supervised representations of connected speech capture information about perceived vocal age beyond that explained by chronological age. This result was consistent across three SSL models and different training objectives. Connected speech provided stronger associations with perceived vocal age than sustained vowels and conventional acoustic measures, suggesting a contribution from speech characteristics beyond phonation alone. The score also retained information about chronological age when applied to independent corpora without further training.
+
+Higher scores were observed among speakers with neurological disorders, although the magnitude of the differences varied across corpora. No clear association with motor severity was identified. Perceptual evaluation of clinical recordings is necessary to determine whether higher scores correspond to greater perceived vocal age and to establish the clinical relevance of the score.
+
+\section{Ethics and data availability}
+
+\paragraph{Ethical considerations.}
+
+This study consisted of a secondary analysis of five existing research corpora: the Jena Speaker Set (JESS), including listener ratings,\cite{r6} the Saarbruecken Voice Database (SVD),\cite{r23} the Italian Parkinson's Voice and Speech corpus,\cite{r24} NeuroVoz, and PC-GITA. All corpora were used in accordance with the conditions established by their respective distributors. NeuroVoz and PC-GITA were accessed under specific data use agreements that prohibit redistribution and participant reidentification. No recordings from these two corpora were redistributed, and only aggregated results are reported.
+
+In the Italian corpus, personal identifiers contained in file and directory names were replaced by hashed codes during data processing. Personal names were neither retained in the processed datasets nor disclosed. No new recordings were collected, and no participants were contacted during this study.
+
+\paragraph{Data and code availability.}
+
+The original corpora are available from their respective distributors, subject to the corresponding access conditions and data use agreements. The computational notebooks, the trained age classifier, and the individual scores obtained for JESS, SVD, and the Italian corpus are available at \url{https://github.com/leofome8/voice-self}, subject to the applicable data sharing restrictions. Individual data from NeuroVoz and PC-GITA are not redistributed in accordance with their respective data use agreements.
+
+\section*{Funding}
+
+This research received support from the National Council for Scientific and Technological Development (CNPq, Brazil).
+
+\section*{Competing Interests}
+
+The authors declare no known competing financial interests or personal relationships that could have influenced the work reported in this paper.
+
+
+
+\begin{thebibliography}{33}
+\bibitem{r1} Minematsu N, Yamauchi K, Hirose K. Automatic estimation of perceptual age using speaker modeling techniques. In: 8th European Conference on Speech Communication and Technology (Eurospeech 2003); 2003:3005–3008. doi:\href{https://doi.org/10.21437/eurospeech.2003-770}{10.21437/eurospeech.2003-770}
+\bibitem{r2} Krongauz D, Marmor Y, Zulti A, Godneva A, Weinberger A, Segal E. Sound of aging: large-scale evidence for a voice-based biological clock. \emph{NPJ Aging}. Published online 2026. doi:\href{https://doi.org/10.1038/s41514-026-00519-x}{10.1038/s41514-026-00519-x}
+\bibitem{r3} Hernandez H, Pedraza LK, Santamaria-Garcia H, et al. Speech clocks decode dementia phenotypes, social exposome, and biological aging. \emph{Sci Adv}. 2026;12(40):eaef9864. doi:\href{https://doi.org/10.1126/sciadv.aef9864}{10.1126/sciadv.aef9864}
+\bibitem{r4} Moyse E. Age estimation from faces and voices: a review. \emph{Psychol Belg}. 2014;54(3):255–265. doi:\href{https://doi.org/10.5334/pb.aq}{10.5334/pb.aq}
+\bibitem{r5} Hunter EJ, Ferguson SH, Newman CA. Listener estimations of talker age: a meta-analysis of the literature. \emph{Logoped Phoniatr Vocol}. 2016;41(3):101–105. doi:\href{https://doi.org/10.3109/14015439.2015.1009160}{10.3109/14015439.2015.1009160}
+\bibitem{r6} Zäske R, Skuk VG, Golle J, Schweinberger SR. The Jena Speaker Set (JESS): a database of voice stimuli from unfamiliar young and old adult speakers. \emph{Behav Res Methods}. 2020;52(3):990–1007. doi:\href{https://doi.org/10.3758/s13428-019-01296-0}{10.3758/s13428-019-01296-0}
+\bibitem{r7} Mulac A, Giles H. "You're only as old as you sound": perceived vocal age and social meanings. \emph{Health Commun}. 1996;8(3):199–215. doi:\href{https://doi.org/10.1207/s15327027hc0803_2}{10.1207/s15327027hc0803\_2}
+\bibitem{r8} Harnsberger JD, Shrivastav R, Brown WS, Rothman H, Hollien H. Speaking rate and fundamental frequency as speech cues to perceived age. \emph{J Voice}. 2008;22(1):58–69. doi:\href{https://doi.org/10.1016/j.jvoice.2006.07.004}{10.1016/j.jvoice.2006.07.004}
+\bibitem{r9} Skoog Waller S, Eriksson M, Sörqvist P. Can you hear my age? Influences of speech rate and speech spontaneity on estimation of speaker age. \emph{Front Psychol}. 2015;6:978. doi:\href{https://doi.org/10.3389/fpsyg.2015.00978}{10.3389/fpsyg.2015.00978}
+\bibitem{r10} Winkler R. Testing the relevance of speech rate, pitch and a glottal chink for the perception of age in synthesized speech using formant synthesis. In: Interspeech 2007; 2007:2653–2656. doi:\href{https://doi.org/10.21437/interspeech.2007-697}{10.21437/interspeech.2007-697}
+\bibitem{r11} Schötz S, Müller C. A study of acoustic correlates of speaker age. In: Müller C, ed. Speaker Classification II. Lecture Notes in Computer Science, vol 4441. Springer; 2007:1–9. doi:\href{https://doi.org/10.1007/978-3-540-74122-0_1}{10.1007/978-3-540-74122-0\_1}
+\bibitem{r12} Schuller B, Steidl S, Batliner A, et al. Paralinguistics in speech and language: state-of-the-art and the challenge. \emph{Comput Speech Lang}. 2013;27(1):4–39. doi:\href{https://doi.org/10.1016/j.csl.2012.02.005}{10.1016/j.csl.2012.02.005}
+\bibitem{r13} Hsu WN, Bolte B, Tsai YHH, Lakhotia K, Salakhutdinov R, Mohamed A. HuBERT: self-supervised speech representation learning by masked prediction of hidden units. \emph{IEEE/ACM Trans Audio Speech Lang Process}. 2021;29:3451–3460. doi:\href{https://doi.org/10.1109/taslp.2021.3122291}{10.1109/taslp.2021.3122291}
+\bibitem{r14} Chen S, Wang C, Chen Z, et al. WavLM: large-scale self-supervised pre-training for full stack speech processing. \emph{IEEE J Sel Top Signal Process}. 2022;16(6):1505–1518. doi:\href{https://doi.org/10.1109/jstsp.2022.3188113}{10.1109/jstsp.2022.3188113}
+\bibitem{r15} Truong DT, Tran TA, Chng ES. Exploring speaker age estimation on different self-supervised learning models. In: 2022 Asia-Pacific Signal and Information Processing Association Annual Summit and Conference (APSIPA ASC); 2022:1950–1955. doi:\href{https://doi.org/10.23919/apsipaasc55919.2022.9979878}{10.23919/apsipaasc55919.2022.9979878}
+\bibitem{r16} Burkhardt F, Wagner J, Wierstorf H, Eyben F, Schuller B. Speech-based age and gender prediction with transformers. Preprint. arXiv:2306.16962. Published 2023. doi:\href{https://doi.org/10.48550/arXiv.2306.16962}{10.48550/arXiv.2306.16962}
+\bibitem{r17} Pasad A, Chou JC, Livescu K. Layer-wise analysis of a self-supervised speech representation model. In: 2021 IEEE Automatic Speech Recognition and Understanding Workshop (ASRU); 2021:914–921. doi:\href{https://doi.org/10.1109/asru51503.2021.9688093}{10.1109/asru51503.2021.9688093}
+\bibitem{r18} Kitagishi Y, Tawara N, Ogawa A, Masumura R, Asami T. What are differences? Comparing DNN and human by their performance and characteristics in speaker age estimation. In: INTERSPEECH 2023; 2023:1873–1877. doi:\href{https://doi.org/10.21437/interspeech.2023-1507}{10.21437/interspeech.2023-1507}
+\bibitem{r19} Forero Mendoza LA, Cataldo E, Vellasco MMBR, Silva MA, Apolinário JA. Classification of vocal aging using parameters extracted from the glottal signal. \emph{J Voice}. 2014;28(5):532–537. doi:\href{https://doi.org/10.1016/j.jvoice.2014.02.001}{10.1016/j.jvoice.2014.02.001}
+\bibitem{r20} Song S, Liang Q, Gao Q. Inferential boundaries of age prediction: why prediction does not establish biological age measurement. bioRxiv. Preprint posted online September 29, 2026. doi:\href{https://doi.org/10.64898/2026.09.23.753690}{10.64898/2026.09.23.753690}
+\bibitem{r21} Woo P, Casper J, Colton R, Brewer D. Dysphonia in the aging: physiology versus disease. \emph{Laryngoscope}. 1992;102(2):139–144. doi:\href{https://doi.org/10.1288/00005537-199202000-00007}{10.1288/00005537-199202000-00007}
+\bibitem{r22} Skodda S, Schlegel U. Speech rate and rhythm in Parkinson's disease. \emph{Mov Disord}. 2008;23(7):985–992. doi:\href{https://doi.org/10.1002/mds.21996}{10.1002/mds.21996}
+\bibitem{r23} Pützer M, Barry WJ. Saarbruecken Voice Database [data set]. Former Institute of Phonetics, Saarland University; hosted by Essen University Hospital. Accessed 2026. \url{https://stimmdb.coli.uni-saarland.de/}
+\bibitem{r24} Dimauro G, Di Nicola V, Bevilacqua V, Caivano D, Girardi F. Assessment of speech intelligibility in Parkinson's disease using a speech-to-text system. \emph{IEEE Access}. 2017;5:22199–22208. doi:\href{https://doi.org/10.1109/access.2017.2762475}{10.1109/access.2017.2762475}
+\bibitem{r25} Mendes-Laureano J, Gómez-García JA, Guerrero-López A, et al. NeuroVoz: a Castillian Spanish corpus of parkinsonian speech. \emph{Sci Data}. 2024;11:1367. doi:\href{https://doi.org/10.1038/s41597-024-04186-z}{10.1038/s41597-024-04186-z}
+\bibitem{r26} Mendes-Laureano J, Gómez-García JA, Guerrero-López A, et al. NeuroVoz: a Castillian Spanish corpus of parkinsonian speech [data set]. Version 1.0.0. Zenodo; 2024. doi:\href{https://doi.org/10.5281/zenodo.10777657}{10.5281/zenodo.10777657}
+\bibitem{r27} Orozco-Arroyave JR, Arias-Londoño JD, Vargas-Bonilla JF, González-Rátiva MC, Nöth E. New Spanish speech corpus database for the analysis of people suffering from Parkinson's disease. In: Proceedings of the Ninth International Conference on Language Resources and Evaluation (LREC 2014). European Language Resources Association; 2014:342–347. \url{https://aclanthology.org/L14-1549/}
+\bibitem{r28} Boersma P, Weenink D. Praat: doing phonetics by computer. Version 6. Computer program. Accessed 2026. \url{https://www.praat.org}
+\bibitem{r29} Baevski A, Zhou Y, Mohamed A, Auli M. wav2vec 2.0: a framework for self-supervised learning of speech representations. \emph{Adv Neural Inf Process Syst}. 2020;33:12449–12460.
+\bibitem{r30} Eyben F, Scherer KR, Schuller BW, et al. The Geneva Minimalistic Acoustic Parameter Set (GeMAPS) for voice research and affective computing. \emph{IEEE Trans Affect Comput}. 2016;7(2):190–202. doi:\href{https://doi.org/10.1109/taffc.2015.2457417}{10.1109/taffc.2015.2457417}
+\bibitem{r31} Eyben F, Wöllmer M, Schuller B. openSMILE: the Munich versatile and fast open-source audio feature extractor. In: Proceedings of the 18th ACM International Conference on Multimedia; 2010:1459–1462. doi:\href{https://doi.org/10.1145/1873951.1874246}{10.1145/1873951.1874246}
+\bibitem{r32} de Jong NH, Wempe T. Praat script to detect syllable nuclei and measure speech rate automatically. \emph{Behav Res Methods}. 2009;41(2):385–390. doi:\href{https://doi.org/10.3758/brm.41.2.385}{10.3758/brm.41.2.385}
+\bibitem{r33} Linville SE. The sound of senescence. \emph{J Voice}. 1996;10(2):190–200. doi:\href{https://doi.org/10.1016/s0892-1997(96)80046-4}{10.1016/s0892-1997(96)80046-4}
+\end{thebibliography}
+
+
+\section*{Supplementary material}
+\setcounter{figure}{0}\renewcommand{\thefigure}{S\arabic{figure}}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{figures/S1}
+\caption{Voice activity detection on the recording closest to the median duration of each group. Gray bands: detected speech; dotted line: threshold, 25 dB below the 99th intensity percentile. In the young Italian reading (a) the background noise stays above the threshold, so the whole file counts as speech; this is why pause and speech-time measures are not compared between young and older Italian readers.}
+\label{fig:S1}
+\end{figure}
+\clearpage
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{figures/S2}
+\caption{Parts of the Italian reading time per speaker (mean over the speaker's readings, after splitting the two files that held two joined readings). Boxes show quartiles; points are speakers. Young readers are shown for reference only: their pauses are missed by the detector (Figure S1a), so their net speech time is overestimated.}
+\label{fig:S2}
+\end{figure}
+\clearpage
+\setcounter{table}{0}\renewcommand{\thetable}{S\arabic{table}}
+\begin{table}[p]
+\centering
+\scriptsize
+\caption{Additional numerical results of secondary analyses summarized in the main text. Coefficients for JESS are in years of perceived vocal age per standard deviation of the score among older speakers ($n=59$); clinical differences are in standard deviations of the score. Values in parentheses are 95\% confidence intervals.}
+\label{tab:S1}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+\toprule
+\textbf{Analysis} & \textbf{Result} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Perceptual validation (JESS)}} \\
+In-sample fit & $R^2$ increased from 0.41 to 0.62 when the score was added. \\
+WavLM layers 8 to 10 & Largest coefficients, 5.1 to 5.3. \\
+Score and audEERING in the same model & Score 3.13 (1.27 to 4.99; $p=0.001$); audEERING 1.43 ($-0.67$ to 3.53; $p=0.18$); paired difference 0.69 ($-0.55$ to 1.95). \\
+Excerpts of 1 s & Sentences 2.45 (0.56 to 4.33; $p=0.011$); vowels 0.05 ($-1.60$ to 1.70). \\
+SSL models vs eGeMAPS (paired) & WavLM 2.62 (1.08 to 4.16); HuBERT 3.01; wav2vec 2.0 3.28. \\
+Women and men & Women 5.18 (3.27 to 7.10); men 2.39 ($-0.06$ to 4.84); interaction $-2.18$ ($-4.87$ to 0.51; $p=0.11$). \\
+Statistical power & Standard error of $\beta_3$: 0.76. \\
+\addlinespace
+\multicolumn{2}{@{}l}{\emph{Generalization}} \\
+SVD healthy, median score by age & $-7.8$ (under 30), $-4.4$ (30 to 44), 0.7 (45 to 59), 2.0 (60 to 69), 4.4 (70 or older). \\
+Italian SNR by age group & 8.1 to 21.0 dB (young) and 19.6 to 40.6 dB (older); ranges overlapped for three young and one older reader. \\
+Italian SNR and score & Leave-one-out AUC 0.987 with SNR alone and 1.000 with SNR and score (gain 0.013; 0 to 0.048). \\
+Italian bandpass and noise & Spearman $\rho$ with the original scores: 0.96 (filtered) and 0.89 (filtered with band-limited noise). \\
+\addlinespace
+\multicolumn{2}{@{}l}{\emph{Clinical analyses (SVD and Italian corpus)}} \\
+Pooled duration-adjusted estimate & 0.37 ($p=0.018$) with complete recordings; 0.38 ($p=0.015$) with total duration as mediator; 0.39 ($p=0.026$) with SNR and noise floor. \\
+Italian robustness & 0.54 ($p=0.026$) using ranks; 0.62 ($p=0.031$) excluding the reader with speech time above 85 s; primary estimate before splitting the two files with joined readings 0.33 (0.07 to 0.59; $p=0.011$). \\
+Italian telephone band & Difference adjusted for age and sex 0.61 ($p=0.019$); 0.36 ($p=0.18$) after filtering; 0.57 ($p=0.016$) after adding band-limited noise. \\
+Italian patients recorded in 2017 & 0.94 (0.25 to 1.63; $p=0.008$); 0.24 ($-0.12$ to 0.59; $p=0.19$) after adjustment for reading duration. Compared with the other patients: median age 63 vs 70.5 years, reading time 64 vs 75 s, median score 1.75 vs 4.38 ($p=0.11$). \\
+Italian initial and final silence & 2.1 s (patients) vs 1.3 s (older controls). \\
+SVD paralysis and inflammatory disorders & 0.35 each; 0.23 ($p=0.047$) and 0.30 ($p=0.034$) after adjustment for sentence duration; not significant after Bonferroni correction over six categories. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
