@@ -2,7 +2,7 @@
 
 Code, manuscript and results for the paper submitted to the *Journal of Voice*.
 
-Authors: Leonardo Alfredo Forero Mendoza (corresponding author, Department of Electrical Engineering, Universidade do Estado do Rio de Janeiro) and Edson Cataldo.
+Authors: Leonardo A. Forero Mendoza (corresponding author, Department of Electrical Engineering, Universidade do Estado do Rio de Janeiro), Edson Cataldo, Marco Aurélio C. Pacheco and Luiz Alberto Santos da Silva.
 
 ## Contents
 
